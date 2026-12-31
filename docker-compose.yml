@@ -1,0 +1,20 @@
+services:
+  citeshelf:
+    build: .
+    container_name: citeshelf
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CITESHELF_ENV: production
+      CITESHELF_DATA_DIR: /app/data
+      CITESHELF_DB_PATH: /app/data/citeshelf.db
+      CITESHELF_UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - citeshelf_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  citeshelf_data:

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteShelf — Source-Cited Knowledge Workspace</title>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/layout.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+</head>
+<body>
+  <!-- Authentication Gate -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">CS</div>
+        <h1>CiteShelf</h1>
+      </div>
+      <p class="auth-subtitle">
+        Source-cited document workspace with hybrid search, streaming answers, RBAC, and usage metering.
+      </p>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login" class="auth-tab active" type="button">Sign in</button>
+        <button id="tab-register" class="auth-tab" type="button">Create account</button>
+      </div>
+
+      <div id="auth-error" class="form-error" hidden></div>
+
+      <form id="auth-form">
+        <div id="auth-name-field" class="field" hidden>
+          <label for="auth-name">Full name</label>
+          <input id="auth-name" class="input" type="text" placeholder="Ada Lovelace" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="auth-email">Work email</label>
+          <input id="auth-email" class="input" type="email" placeholder="you@company.com" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" class="input" type="password" placeholder="At least 8 characters" autocomplete="current-password" required />
+        </div>
+        <button id="auth-submit" class="btn btn-primary" style="width:100%;" type="submit">Sign in</button>
+      </form>
+
+      <div id="demo-login-box" class="demo-box">
+        <span class="demo-label">Explore seeded workspace</span>
+        <div class="demo-actions">
+          <button id="btn-demo-owner" class="btn btn-sm" type="button">Demo Owner</button>
+          <button id="btn-demo-viewer" class="btn btn-sm" type="button">Demo Viewer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <div id="mobile-backdrop" class="backdrop" hidden></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="brand-mark">CS</div>
+          <span>CiteShelf</span>
+        </div>
+        <button id="btn-theme-toggle" class="btn btn-ghost btn-icon" type="button" title="Toggle light / dark theme">
+          Theme
+        </button>
+      </div>
+
+      <div class="workspace-switcher">
+        <select id="workspace-select" aria-label="Active workspace"></select>
+        <button id="btn-new-workspace" class="btn btn-icon" type="button" title="Create workspace">+</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Workspace navigation">
+        <button class="nav-item active" data-view="chat" type="button">
+          <span>Ask Workspace</span>
+        </button>
+        <button class="nav-item" data-view="documents" type="button">
+          <span>Documents</span>
+          <span id="nav-doc-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="team" type="button">
+          <span>Team &amp; RBAC</span>
+          <span id="nav-member-count" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="usage" type="button">
+          <span>Usage &amp; Quotas</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <span>Threads</span>
+          <button id="btn-new-chat" class="btn btn-ghost btn-sm" type="button">+ New</button>
+        </div>
+        <div id="conversation-list" class="conversation-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div id="engine-label" class="engine-chip">Engine: Local Extractive RAG</div>
+        <div class="user-row">
+          <div class="user-info">
+            <div id="user-display-name" class="user-name">User</div>
+            <div id="user-display-role" class="user-role">owner</div>
+          </div>
+          <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Main Pane -->
+    <main class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="btn btn-ghost btn-icon mobile-menu-btn" type="button">Menu</button>
+          <h2 id="topbar-title" class="topbar-title">Ask Workspace</h2>
+        </div>
+        <div class="topbar-actions">
+          <span id="active-role-badge" class="badge badge-role">owner</span>
+          <button id="btn-toggle-viewer" class="btn btn-sm" type="button">Hide Source Pane</button>
+        </div>
+      </header>
+
+      <!-- View: Chat -->
+      <section id="view-chat" class="view-panel">
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-composer-wrap">
+          <form id="chat-form" class="chat-composer">
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Ask a question across your workspace documents..."
+              maxlength="2000"
+            ></textarea>
+            <button id="btn-stop-stream" class="btn btn-danger btn-sm" type="button" hidden>Stop</button>
+            <button id="btn-send" class="btn btn-primary btn-sm" type="submit">Ask</button>
+          </form>
+          <div class="composer-hint">
+            <label class="scope-control">
+              <span>Scope:</span>
+              <select id="chat-doc-scope" class="scope-select" aria-label="Filter documents for question">
+                <option value="">All ready documents</option>
+              </select>
+            </label>
+            <span id="quota-hint"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Documents -->
+      <section id="view-documents" class="view-panel" hidden>
+        <div class="view-scroll">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload documents">
+            <h3>Drop PDF, Markdown, or text files here</h3>
+            <p id="dropzone-sub">or click to browse · Max 25 MB per file · Indexed asynchronously with page citations</p>
+            <input id="file-input" type="file" accept=".pdf,.md,.markdown,.txt" multiple hidden />
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <h3>Indexed Documents</h3>
+              <button id="btn-refresh-docs" class="btn btn-sm" type="button">Refresh</button>
+            </div>
+            <div id="documents-table-wrap" class="table-wrap"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <h3>Ingestion Queue Activity</h3>
+            </div>
+            <div id="jobs-table-wrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Team & RBAC -->
+      <section id="view-team" class="view-panel" hidden>
+        <div class="view-scroll">
+          <div id="invite-card" class="section-card">
+            <div class="section-card-head">
+              <h3>Add Workspace Member</h3>
+            </div>
+            <form id="add-member-form" class="inline-form">
+              <input id="member-email" class="input" style="flex:1;min-width:200px;" type="email" placeholder="teammate@company.com" required />
+              <select id="member-role" class="select" style="width:130px;">
+                <option value="viewer">Viewer</option>
+                <option value="editor">Editor</option>
+                <option value="owner">Owner</option>
+              </select>
+              <button class="btn btn-primary" type="submit">Add member</button>
+            </form>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <h3>Members &amp; Roles</h3>
+            </div>
+            <div id="members-table-wrap" class="table-wrap"></div>
+          </div>
+
+          <div id="audit-card" class="section-card" hidden>
+            <div class="section-card-head">
+              <h3>Recent Audit Log (Owners only)</h3>
+            </div>
+            <div id="audit-table-wrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Usage & Quotas -->
+      <section id="view-usage" class="view-panel" hidden>
+        <div class="view-scroll">
+          <div id="usage-kpis" class="kpi-grid"></div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <h3>Daily Token Quota</h3>
+              <span id="quota-summary-label" class="doc-sub">0 / 250,000 tokens</span>
+            </div>
+            <div class="progress-track" style="height:10px;">
+              <div id="quota-bar-fill" class="progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <h3>7-Day Token Volume</h3>
+            </div>
+            <div id="usage-chart" class="bar-chart"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Split-Screen Source & PDF Viewer -->
+    <aside id="viewer-pane" class="viewer-pane">
+      <div class="viewer-header">
+        <select id="viewer-doc-select" class="viewer-doc-select" aria-label="Selected source document"></select>
+        <a id="btn-download-doc" class="btn btn-ghost btn-sm" href="#" download hidden title="Download original file">DL</a>
+        <button id="btn-close-viewer" class="btn btn-ghost btn-icon" type="button" title="Close source pane">×</button>
+      </div>
+      <div class="viewer-toolbar">
+        <div class="page-nav">
+          <button id="btn-page-prev" class="btn btn-sm btn-icon" type="button">‹</button>
+          <span id="viewer-page-indicator">Page 0 / 0</span>
+          <button id="btn-page-next" class="btn btn-sm btn-icon" type="button">›</button>
+        </div>
+        <div class="segmented">
+          <button id="btn-mode-text" class="active" type="button">Highlighted</button>
+          <button id="btn-mode-pdf" type="button" hidden>Original PDF</button>
+        </div>
+      </div>
+      <div id="viewer-body" class="viewer-body">
+        <div class="empty-state">Select a document or click any citation badge to inspect the exact source page.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Workspace Modal -->
+  <div id="workspace-modal" class="modal-overlay" hidden>
+    <div class="modal-card">
+      <h3>Create Workspace</h3>
+      <form id="workspace-form">
+        <div class="field">
+          <label for="ws-name">Workspace name</label>
+          <input id="ws-name" class="input" type="text" placeholder="Security Architecture" minlength="2" maxlength="80" required />
+        </div>
+        <div class="field">
+          <label for="ws-desc">Description (optional)</label>
+          <input id="ws-desc" class="input" type="text" placeholder="Policies, RFCs, and design reviews" maxlength="300" />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-cancel-ws" class="btn" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
